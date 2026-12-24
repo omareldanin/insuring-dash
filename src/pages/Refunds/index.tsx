@@ -1,200 +1,248 @@
-"use client";
-
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Car, Eye, FileText, Phone, Unlink } from "lucide-react";
 import Loading from "../../components/loading";
-import Pagination from "../../components/Pagintation";
-import { useNavigate } from "react-router-dom";
 import { useDocumentsRefunds } from "../../hooks/useDocuments";
-
-import { useMutation } from "@tanstack/react-query";
-import toast from "react-hot-toast";
-import { queryClient } from "../../main";
-import { DocumentStatusData, updateRefund } from "../../services/refunds";
-import ConfirmDocumentModal from "./ConfirmDocumentModal";
+import type { RefundRequest, RefundStatus } from "../../services/refunds";
 import { useAuth } from "../../store/authStore";
+import { formatDate } from "../Documents/document-status";
+import {
+  ListFooter,
+  ListHeader,
+  ListState,
+  SearchInput,
+  StatusCards,
+  type StatusCard,
+} from "../../components/list/ListParts";
+import { iconBtn, tableHeadRow, textBtn } from "../../components/list/styles";
+import { useListParams } from "../../components/list/useListParams";
+import RefundBadge from "./RefundBadge";
+import RefundDialog from "./RefundDialog";
+
+const STATUS_CARDS: StatusCard<RefundStatus>[] = [
+  {
+    key: "processing",
+    label: "تحت المعالجة",
+    hint: "بانتظار المراجعة",
+    tone: "border-amber-300 text-amber-800",
+  },
+  {
+    key: "confirmed",
+    label: "تمت الموافقة",
+    tone: "border-green-300 text-green-800",
+  },
+  { key: "canceled", label: "مرفوضة", tone: "border-red-300 text-red-800" },
+];
+const STATUS_KEYS = STATUS_CARDS.map((c) => c.key);
 
 export default function DocumentsReFunds() {
-  const navigation = useNavigate();
-  const [id, setId] = useState<number | null>(null);
   const { role } = useAuth();
+  const isAdmin = role === "ADMIN";
+  const list = useListParams();
+  const statusParam = list.params.get("status") as RefundStatus | null;
+  const status =
+    statusParam && STATUS_KEYS.includes(statusParam) ? statusParam : undefined;
 
-  const [filter, setFilters] = useState<{
-    page?: number;
-    size?: number;
-    userId?: number;
-    documentId?: number;
-    confirmed?: boolean;
-    paid?: boolean;
-  }>({
-    page: 1,
-    size: 10,
-  });
-
-  const { data, isLoading } = useDocumentsRefunds(filter);
-
-  const [confirmOpen, setConfirmOpen] = useState(false);
-
-  const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: any }) =>
-      updateRefund(id, data),
-    onSuccess: () => {
-      toast.success("تم تحديث الطلب");
-      setConfirmOpen(false);
-      queryClient.invalidateQueries({
-        queryKey: ["refunds"],
-      });
+  const { data, isLoading, isError, isFetching, refetch } = useDocumentsRefunds(
+    {
+      page: list.page,
+      size: list.size,
+      search: list.search,
+      status,
     },
-    onError: () => {
-      toast.error("حدث خطأ");
-    },
-  });
-
-  const handleConfirm = (data: any) => {
-    if (id) {
-      updateMutation.mutate({
-        id: id,
-        data,
-      });
-    }
-  };
+  );
+  const refunds = data?.data.data ?? [];
+  const total = data?.data.total ?? 0;
+  const [open, setOpen] = useState<RefundRequest | null>(null);
 
   return (
     <div className="relative pb-10">
-      {/* Header */}
-      <div className="flex justify-between items-center mb-6">
-        <div className="text-right">
-          <h1 className="text-2xl font-bold text-[#121E2C] mb-2 mt-0">
-            التعويضات - {data?.data.total.toLocaleString()}
-          </h1>
-          <p className="text-sm text-gray-500 mb-3">إدارة طلبات التعويض</p>
-        </div>
-      </div>
+      <ListHeader
+        title="التعويضات"
+        subtitle="مراجعة طلبات التعويض والرد على العملاء"
+        total={total}
+        fetching={isFetching}
+        onRefresh={() => refetch()}
+      />
 
-      {/* Table */}
-      <div className="bg-white shadow rounded-2xl pt-4 pb-10">
-        {/* Search */}
-        {/* <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5  p-3">
-          <div>
-            <Autocomplete
-              options={[
-                { label: "تم التأكيد", value: true },
-                { label: "لم يتم التأكيد", value: false },
-              ]}
-              isOptionEqualToValue={(option, value) =>
-                option.value === value.value
-              }
-              onChange={(_, value) => {
-                if (!value) {
-                  setFilters((pre) => ({ ...pre, confirmed: undefined }));
-                } else {
-                  setFilters((pre) => ({
-                    ...pre,
-                    confirmed: value.value,
-                  }));
-                }
-              }}
-              renderInput={(params) => (
-                <TextField {...params} label="حالة التأكيد" />
-              )}
+      <StatusCards
+        cards={STATUS_CARDS}
+        counts={data?.data.counts}
+        active={status}
+        allLabel="جميع الطلبات"
+        onChange={(key) => list.change({ status: key })}
+      />
+
+      <div className="bg-white shadow-sm rounded-2xl overflow-hidden">
+        <div className="border-b border-gray-100 p-4 flex flex-wrap items-center gap-3">
+          <div className="w-full sm:w-96">
+            <SearchInput
+              value={list.search}
+              onSearch={(search) => list.change({ search })}
+              placeholder="اسم العميل، الهاتف، رقم الوثيقة، رقم السيارة أو #"
             />
           </div>
-        </div> */}
+          {list.hasFilters && (
+            <button
+              onClick={list.reset}
+              className="text-xs text-gray-500 hover:text-[#1c46a2]">
+              مسح الفلاتر
+            </button>
+          )}
+        </div>
+
         {isLoading ? (
-          <Loading />
+          <div className="py-16">
+            <Loading />
+          </div>
+        ) : isError ? (
+          <ListState kind="error" onRetry={() => refetch()} />
+        ) : refunds.length === 0 ? (
+          <ListState
+            kind="empty"
+            onClear={list.hasFilters ? list.reset : undefined}
+          />
         ) : (
           <>
-            <div className="w-full overflow-auto">
-              <table className="min-w-[1200px] text-sm text-right border-separate border-spacing-y-2">
+            <div
+              className={`w-full overflow-auto px-2 transition-opacity ${isFetching ? "opacity-60" : ""}`}>
+              <table className="min-w-[1000px] w-full text-sm text-right border-separate border-spacing-y-2">
                 <thead>
-                  <tr className="bg-gradient-to-r from-[#1c46a2] to-[#31e5b7] text-white shadow-sm">
-                    <th className="p-2">#</th>
-                    <th className="p-2">اسم المستخدم</th>
-                    <th className="p-2">رقم الهاتف</th>
-                    <th className="p-2">الشركه</th>
-                    <th className="p-2">رقم الوثيقة</th>
-                    <th className="p-2">رقم السياره</th>
-                    <th className="p-2">الحاله</th>
-                    <th className="p-2">تاريخ الانشاء</th>
-                    <th className="p-2">الإجراءات</th>
+                  <tr className={tableHeadRow}>
+                    <th
+                      scope="col"
+                      className="px-4 py-3 font-medium rounded-r-lg">
+                      الطلب
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      العميل
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      الوثيقة
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      رقم السيارة
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium w-[28%]">
+                      الوصف
+                    </th>
+                    <th scope="col" className="px-4 py-3 font-medium">
+                      الحالة
+                    </th>
+                    <th
+                      scope="col"
+                      className="px-4 py-3 font-medium rounded-l-lg">
+                      <span className="sr-only">الإجراءات</span>
+                    </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {data?.data.data.map((document) => {
+                <tbody>
+                  {refunds.map((refund) => {
+                    const doc = refund.insuranceDocument;
+                    const pending = refund.status === "processing";
                     return (
                       <tr
-                        key={document.id}
-                        className="bg-white rounded-lg text-gray-700 border-b border-gray-200 hover:bg-gray-50">
-                        <td className="p-3 border-b border-gray-200">
-                          {document.id}
+                        key={refund.id}
+                        className="bg-white text-gray-700 shadow-sm hover:bg-slate-50 transition-colors">
+                        <td
+                          className={`px-4 py-3 rounded-r-lg ${pending ? "shadow-[inset_-4px_0_0_0_#f59e0b]" : ""}`}>
+                          <span className="block font-semibold text-gray-800">
+                            #{refund.id}
+                          </span>
+                          <span className="block mt-1 text-xs text-gray-400">
+                            {formatDate(refund.createdAt)}
+                          </span>
                         </td>
-                        <td className="p-3 border-b border-gray-200">
-                          {document.insuranceDocument?.user.name}
-                        </td>
-                        <td className="p-3 border-b border-gray-200">
-                          {document.insuranceDocument?.user.phone}
-                        </td>
-                        <td className="p-3 border-b border-gray-200">
-                          {document.insuranceDocument.company.name}
-                        </td>
-                        <td className="p-3 border-b border-gray-200">
-                          {document.insuranceDocument.documentNumber ? (
-                            <span className="flex items-center gap-1 px-3 py-1 text-sm font-medium text-indigo-700 bg-indigo-100 rounded-full w-fit">
-                              📄 {document.insuranceDocument.documentNumber}
-                            </span>
+                        <td className="px-4 py-3">
+                          {doc?.user ? (
+                            <>
+                              <span className="block font-medium text-gray-800">
+                                {doc.user.name}
+                              </span>
+                              <a
+                                href={`tel:${doc.user.phone}`}
+                                className="inline-flex items-center gap-1 mt-1 text-xs text-gray-500 hover:text-[#1c46a2]"
+                              >
+                                <Phone size={12} />
+                                <bdi dir="ltr">{doc.user.phone}</bdi>
+                              </a>
+                            </>
                           ) : (
-                            <span className="flex items-center gap-1 px-3 py-1 text-sm font-medium text-amber-700 bg-amber-100 rounded-full w-fit">
-                              ⏳ قيد الانتظار
+                            <span className="text-xs text-gray-400">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          {doc ? (
+                            <>
+                              <Link
+                                to={`/documents/${doc.id}`}
+                                className="inline-flex items-center gap-1.5 font-semibold text-gray-800 hover:text-[#1c46a2]"
+                              >
+                                <FileText size={14} className="text-gray-400" />
+                                {doc.documentNumber ? (
+                                  <span dir="ltr">{doc.documentNumber}</span>
+                                ) : (
+                                  <span className="font-normal text-gray-400">
+                                    #{doc.id}
+                                  </span>
+                                )}
+                              </Link>
+                              <span className="block mt-1 text-xs text-gray-500">
+                                {doc.company?.name}
+                              </span>
+                            </>
+                          ) : (
+                            <span
+                              className="inline-flex items-center gap-1 text-xs text-orange-700"
+                              title="هذا الطلب غير مرتبط بأي وثيقة"
+                            >
+                              <Unlink size={13} /> غير مرتبط بوثيقة
                             </span>
                           )}
                         </td>
-                        <td className="p-3 border-b border-gray-200">
-                          <span className="flex items-center gap-1 px-3 py-1 text-sm font-medium text-indigo-700 bg-indigo-100 rounded-full w-fit">
-                            {document.carNumber}
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-gray-200 bg-gray-50 font-medium text-gray-800">
+                            <Car size={14} className="text-gray-400" />
+                            <bdi>{refund.carNumber}</bdi>
                           </span>
                         </td>
-
-                        <td className="p-3 border-b border-gray-200">
-                          <span
-                            className={`px-3 py-1 text-sm font-medium rounded-full ${
-                              DocumentStatusData[document.status].className
-                            }`}>
-                            {DocumentStatusData[document.status].icon}{" "}
-                            {DocumentStatusData[document.status].name}
-                          </span>
+                        <td className="px-4 py-3">
+                          <p
+                            className="m-0 text-xs text-gray-600 line-clamp-2"
+                            title={refund.description}>
+                            {refund.description || "—"}
+                          </p>
                         </td>
-
-                        <td className="p-3 border-b border-gray-200">
-                          <span className="px-3 py-1 text-sm font-medium text-blue-700 bg-blue-100 rounded-full">
-                            {new Date(document.createdAt).toLocaleDateString(
-                              "ar-EG",
+                        <td className="px-4 py-3">
+                          <RefundBadge status={refund.status} />
+                          {refund.updatedAt &&
+                            refund.updatedAt !== refund.createdAt && (
+                              <span className="block mt-1 text-[11px] text-gray-400">
+                                تحديث {formatDate(refund.updatedAt)}
+                              </span>
                             )}
-                          </span>
                         </td>
-
-                        <td className="p-3 border-b border-gray-200">
-                          <div className="flex items-center gap-2">
-                            {/* Show Details */}
-                            <button
-                              onClick={() =>
-                                navigation(
-                                  `/documents/${document.insuranceDocument.id}`,
-                                )
-                              }
-                              className="px-3 py-1 text-xs font-medium text-blue-700 bg-blue-100 rounded-lg hover:bg-blue-200 transition">
-                              عرض التفاصيل
-                            </button>
-                            {role === "ADMIN" ? (
+                        <td className="px-4 py-3 rounded-l-lg">
+                          <div className="flex items-center justify-end gap-1.5">
+                            {isAdmin ? (
                               <button
-                                onClick={() => {
-                                  setConfirmOpen(true);
-                                  setId(document.id);
-                                }}
-                                className={`px-3 py-1 text-xs font-medium rounded-lg transition
-                                ${"bg-green-100 text-green-700 hover:bg-green-200"}
-                            `}>
-                                تغيير الحاله
+                                onClick={() => setOpen(refund)}
+                                className={`${textBtn} ${
+                                  pending
+                                    ? "bg-[#1c46a2] text-white hover:bg-[#163a87]"
+                                    : "bg-gray-100 text-gray-700 hover:bg-gray-200"
+                                }`}>
+                                {pending ? "مراجعة" : "تحديث الحالة"}
                               </button>
-                            ) : null}
+                            ) : (
+                              <button
+                                onClick={() => setOpen(refund)}
+                                className={`${iconBtn} text-blue-700 bg-blue-50 hover:bg-blue-100`}
+                                aria-label={`تفاصيل طلب التعويض #${refund.id}`}
+                                title="التفاصيل">
+                                <Eye size={16} />
+                              </button>
+                            )}
                           </div>
                         </td>
                       </tr>
@@ -203,28 +251,25 @@ export default function DocumentsReFunds() {
                 </tbody>
               </table>
             </div>
-
-            {data?.data.total === 0 && !isLoading ? (
-              <div className="flex justify-center">
-                <p className="text-md text-gray-500 mt-5">لا يوجد سيارات</p>
-              </div>
-            ) : null}
-            <Pagination
-              page={filter.page || 1}
-              totalPages={data?.data.totalPages || 1}
-              onPageChange={(page) => {
-                setFilters((pre) => ({ ...pre, page: page }));
-              }}
+            <ListFooter
+              page={list.page}
+              size={list.size}
+              total={total}
+              totalPages={data?.data.totalPages ?? 1}
+              onChange={list.change}
             />
           </>
         )}
       </div>
-      <ConfirmDocumentModal
-        open={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        onSubmit={handleConfirm}
-        loading={updateMutation.isPending}
-      />
+
+      {open && (
+        <RefundDialog
+          key={open.id}
+          refund={open}
+          canManage={isAdmin}
+          onClose={() => setOpen(null)}
+        />
+      )}
     </div>
   );
 }

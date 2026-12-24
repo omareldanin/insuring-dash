@@ -30,6 +30,10 @@ export const useUser = (id: number) => {
     queryKey: ["user", id],
     queryFn: () => getUser(id),
     refetchOnWindowFocus: false,
+    enabled: Number.isSafeInteger(id) && id > 0,
+    // 403/404 will not change on a retry.
+    retry: (count, error) =>
+      count < 2 && ![403, 404].includes((error as { response?: { status?: number } }).response?.status ?? 0),
   });
 };
 

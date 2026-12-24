@@ -9,8 +9,6 @@ import BusinessIcon from "@mui/icons-material/BusinessOutlined";
 import ImageIcon from "@mui/icons-material/ImageOutlined";
 import PaymentsIcon from "@mui/icons-material/PaymentsOutlined";
 import WorkspacePremiumIcon from "@mui/icons-material/WorkspacePremiumOutlined";
-import LinkIcon from "@mui/icons-material/LinkOutlined";
-import AccountBalanceIcon from "@mui/icons-material/AccountBalanceOutlined";
 import CloudUploadIcon from "@mui/icons-material/CloudUploadOutlined";
 import AddIcon from "@mui/icons-material/Add";
 import CloseIcon from "@mui/icons-material/Close";
@@ -24,10 +22,14 @@ import type { AxiosError } from "axios";
 import { usePlans } from "../../../hooks/usePlans";
 import { createCompany } from "../../../services/companies";
 import type { APIError } from "../../../api/api";
+import CompanyPaymentMethods from "../../../components/CompanyPaymentMethods";
+import {
+  EMPTY_COMPANY_PAYMENT,
+  appendCompanyPayment,
+  companyPaymentError,
+} from "../../../components/company-payment";
 
 /* ==================== Types ==================== */
-type PaymentType = "PAYMENT_LINK" | "BANK_ACCOUNT" | "";
-
 type CompanyPlan = {
   planId: number;
   features: string[];
@@ -40,8 +42,8 @@ type Option<T = string> = { label: string; value: T };
 
 /* ==================== Constants ==================== */
 const COMPANY_TYPES: Option[] = [
-  { label: "تكافلي", value: "SOLIDARITY" },
-  { label: "تجاري", value: "COMMERCIAL" },
+  { label: "متوافق مع الشريعة الإسلامية", value: "SOLIDARITY" },
+  { label: "تأمين", value: "COMMERCIAL" },
 ];
 
 const INSURANCE_TYPES: Option[] = [
@@ -67,11 +69,8 @@ export default function CreateCompany() {
   const [logo, setLogo] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
-  // Payment
-  const [paymentType, setPaymentType] = useState<PaymentType>("");
-  const [paymentLink, setPaymentLink] = useState("");
-  const [bankName, setBankName] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
+  // Payment methods (any combination)
+  const [payment, setPayment] = useState(EMPTY_COMPANY_PAYMENT);
 
   // Plans
   const [companyPlans, setCompanyPlans] = useState<CompanyPlan[]>([]);
@@ -139,6 +138,11 @@ export default function CreateCompany() {
 
   /* ---------------- Submit ---------------- */
   const submit = () => {
+    const paymentProblem = companyPaymentError(payment);
+    if (paymentProblem) {
+      toast.error(paymentProblem);
+      return;
+    }
     const formData = new FormData();
 
     formData.append("name", name);
@@ -147,16 +151,8 @@ export default function CreateCompany() {
     if (companyType) formData.append("companyType", companyType);
     insuranceTypes.forEach((t) => formData.append("insuranceTypes[]", t));
 
-    // Payment method
-    if (paymentType) {
-      formData.append("paymentType", paymentType);
-      if (paymentType === "PAYMENT_LINK") {
-        formData.append("paymentLink", paymentLink);
-      } else if (paymentType === "BANK_ACCOUNT") {
-        formData.append("bankName", bankName);
-        formData.append("accountNumber", accountNumber);
-      }
-    }
+    // Payment methods
+    appendCompanyPayment(formData, payment);
 
     formData.append(
       "companyPlans",
@@ -182,7 +178,7 @@ export default function CreateCompany() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[#121E2C]">إضافة شركة تأمين</h1>
         <p className="text-sm text-gray-500 mt-1">
-          أدخل بيانات الشركة، اختر طريقة الدفع، وأضف الباقات المتاحة
+          أدخل بيانات الشركة، فعّل طرق الدفع، وأضف الباقات المتاحة
         </p>
       </div>
 
@@ -246,54 +242,12 @@ export default function CreateCompany() {
           </div>
         </Section>
 
-        {/* Payment Method */}
+        {/* Payment Methods */}
         <Section
-          title="طريقة الدفع"
+          title="طرق الدفع"
           icon={<PaymentsIcon fontSize="small" />}
-          description="اختر طريقة دفع واحدة يتم إرسالها للعميل عند شراء الوثيقة">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-            <PaymentTypeCard
-              icon={<LinkIcon />}
-              title="رابط دفع"
-              description="إرسال رابط دفع مباشر للعميل"
-              active={paymentType === "PAYMENT_LINK"}
-              onClick={() => setPaymentType("PAYMENT_LINK")}
-            />
-            <PaymentTypeCard
-              icon={<AccountBalanceIcon />}
-              title="حساب بنكي"
-              description="اسم البنك ورقم الحساب للتحويل"
-              active={paymentType === "BANK_ACCOUNT"}
-              onClick={() => setPaymentType("BANK_ACCOUNT")}
-            />
-          </div>
-
-          {paymentType === "PAYMENT_LINK" && (
-            <TextField
-              label="رابط الدفع"
-              placeholder="https://..."
-              fullWidth
-              value={paymentLink}
-              onChange={(e) => setPaymentLink(e.target.value)}
-            />
-          )}
-
-          {paymentType === "BANK_ACCOUNT" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <TextField
-                label="اسم البنك"
-                fullWidth
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-              />
-              <TextField
-                label="رقم الحساب"
-                fullWidth
-                value={accountNumber}
-                onChange={(e) => setAccountNumber(e.target.value)}
-              />
-            </div>
-          )}
+          description="فعّل طريقة أو أكثر، والعميل يختار وقت الدفع">
+          <CompanyPaymentMethods value={payment} onChange={setPayment} />
         </Section>
 
         {/* Plans */}
@@ -412,49 +366,6 @@ function LogoUploader({
         />
       </label>
     </div>
-  );
-}
-
-function PaymentTypeCard({
-  icon,
-  title,
-  description,
-  active,
-  onClick,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`text-right p-4 rounded-xl border transition ${
-        active
-          ? "border-blue-500 bg-blue-50/60 ring-1 ring-blue-500"
-          : "border-gray-200 bg-white hover:border-gray-400 hover:bg-gray-50/60"
-      }`}>
-      <div className="flex items-center gap-2 mb-1">
-        <span className={active ? "text-blue-600" : "text-gray-500"}>
-          {icon}
-        </span>
-        <span
-          className={`font-semibold text-sm ${
-            active ? "text-blue-800" : "text-gray-800"
-          }`}>
-          {title}
-        </span>
-        {active && (
-          <span className="ms-auto text-[11px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded">
-            محدد
-          </span>
-        )}
-      </div>
-      <p className="text-xs text-gray-500">{description}</p>
-    </button>
   );
 }
 

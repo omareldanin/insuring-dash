@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import {
+  getPlanById,
   getPlans,
+  getPlansAdmin,
   type InsuranceType,
   type PlansResponse,
 } from "../services/plans";
@@ -13,7 +15,14 @@ export const usePlans = (params?: { type: InsuranceType }) => {
   });
 };
 
-import { getPlanById } from "../services/plans";
+/** Dashboard plans list, with what uses each plan. */
+export const usePlansAdmin = () => {
+  return useQuery<PlansResponse>({
+    queryKey: ["plans", "admin"],
+    queryFn: getPlansAdmin,
+    refetchOnWindowFocus: false,
+  });
+};
 
 export const usePlan = (id?: number) => {
   return useQuery({

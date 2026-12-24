@@ -9,8 +9,6 @@ import BusinessIcon from "@mui/icons-material/BusinessOutlined";
 import ImageIcon from "@mui/icons-material/ImageOutlined";
 import PaymentsIcon from "@mui/icons-material/PaymentsOutlined";
 import WorkspacePremiumIcon from "@mui/icons-material/WorkspacePremiumOutlined";
-import LinkIcon from "@mui/icons-material/LinkOutlined";
-import AccountBalanceIcon from "@mui/icons-material/AccountBalanceOutlined";
 import AddIcon from "@mui/icons-material/Add";
 
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -21,17 +19,22 @@ import { usePlans } from "../../../hooks/usePlans";
 import { getCompanyById, updateCompany } from "../../../services/companies";
 import type { APIError } from "../../../api/api";
 import Loading from "../../../components/loading";
+import CompanyPaymentMethods from "../../../components/CompanyPaymentMethods";
+import {
+  EMPTY_COMPANY_PAYMENT,
+  appendCompanyPayment,
+  companyPaymentError,
+  companyPaymentFromApi,
+} from "../../../components/company-payment";
 
 import {
   Section,
   LogoUploader,
-  PaymentTypeCard,
   PlanCard,
   COMPANY_TYPES,
   INSURANCE_TYPES,
   INSURANCE_TYPE_LABEL,
   type CompanyPlan,
-  type PaymentType,
 } from "../../../components/CompanyFormParts";
 
 export default function EditCompany() {
@@ -51,11 +54,8 @@ export default function EditCompany() {
   const [logo, setLogo] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
 
-  // Payment
-  const [paymentType, setPaymentType] = useState<PaymentType>("");
-  const [paymentLink, setPaymentLink] = useState("");
-  const [bankName, setBankName] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
+  // Payment methods (any combination)
+  const [payment, setPayment] = useState(EMPTY_COMPANY_PAYMENT);
 
   // Plans
   const [companyPlans, setCompanyPlans] = useState<CompanyPlan[]>([]);
@@ -79,11 +79,8 @@ export default function EditCompany() {
     setCompanyType(c.companyType);
     setInsuranceTypes(c.insuranceTypes || []);
 
-    // Payment prefill
-    setPaymentType(c.paymentType || "");
-    setPaymentLink(c.paymentLink || "");
-    setBankName(c.bankName || "");
-    setAccountNumber(c.accountNumber || "");
+    // Payment prefill (UPG keys are never returned; only whether one is stored)
+    setPayment(companyPaymentFromApi(c));
 
     // Existing logo preview
     if (c.logo) {
@@ -161,6 +158,11 @@ export default function EditCompany() {
 
   /* ---------------- Submit ---------------- */
   const submit = () => {
+    const paymentProblem = companyPaymentError(payment);
+    if (paymentProblem) {
+      toast.error(paymentProblem);
+      return;
+    }
     const formData = new FormData();
 
     formData.append("name", name);
@@ -169,15 +171,7 @@ export default function EditCompany() {
     if (companyType) formData.append("companyType", companyType);
     insuranceTypes.forEach((t) => formData.append("insuranceTypes[]", t));
 
-    if (paymentType) {
-      formData.append("paymentType", paymentType);
-      if (paymentType === "PAYMENT_LINK") {
-        formData.append("paymentLink", paymentLink);
-      } else if (paymentType === "BANK_ACCOUNT") {
-        formData.append("bankName", bankName);
-        formData.append("accountNumber", accountNumber);
-      }
-    }
+    appendCompanyPayment(formData, payment);
 
     formData.append(
       "companyPlans",
@@ -215,7 +209,7 @@ export default function EditCompany() {
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-[#121E2C]">تعديل الشركة</h1>
         <p className="text-sm text-gray-500 mt-1">
-          حدّث بيانات الشركة، طريقة الدفع، والباقات
+          حدّث بيانات الشركة، طرق الدفع، والباقات
         </p>
       </div>
 
@@ -282,54 +276,12 @@ export default function EditCompany() {
           </div>
         </Section>
 
-        {/* Payment */}
+        {/* Payment Methods */}
         <Section
-          title="طريقة الدفع"
+          title="طرق الدفع"
           icon={<PaymentsIcon fontSize="small" />}
-          description="اختر طريقة دفع واحدة يتم إرسالها للعميل عند شراء الوثيقة">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-            <PaymentTypeCard
-              icon={<LinkIcon />}
-              title="رابط دفع"
-              description="إرسال رابط دفع مباشر للعميل"
-              active={paymentType === "PAYMENT_LINK"}
-              onClick={() => setPaymentType("PAYMENT_LINK")}
-            />
-            <PaymentTypeCard
-              icon={<AccountBalanceIcon />}
-              title="حساب بنكي"
-              description="اسم البنك ورقم الحساب للتحويل"
-              active={paymentType === "BANK_ACCOUNT"}
-              onClick={() => setPaymentType("BANK_ACCOUNT")}
-            />
-          </div>
-
-          {paymentType === "PAYMENT_LINK" && (
-            <TextField
-              label="رابط الدفع"
-              placeholder="https://..."
-              fullWidth
-              value={paymentLink}
-              onChange={(e) => setPaymentLink(e.target.value)}
-            />
-          )}
-
-          {paymentType === "BANK_ACCOUNT" && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <TextField
-                label="اسم البنك"
-                fullWidth
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-              />
-              <TextField
-                label="رقم الحساب"
-                fullWidth
-                value={accountNumber}
-                onChange={(e) => setAccountNumber(e.target.value)}
-              />
-            </div>
-          )}
+          description="فعّل طريقة أو أكثر، والعميل يختار وقت الدفع">
+          <CompanyPaymentMethods value={payment} onChange={setPayment} />
         </Section>
 
         {/* Plans */}

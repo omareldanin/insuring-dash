@@ -31,6 +31,11 @@ export const useStatistics = () => {
       companyName: string;
       documents: number;
     }[];
+    /** Premiums collected through the app (documents + renewals), in piastres. */
+    collectedCents?: number;
+    collectedThisMonthCents?: number;
+    /** Last 6 months, oldest first, Cairo time. month = "YYYY-MM". */
+    monthly?: { month: string; documents: number; collectedCents: number }[];
   }>({
     queryKey: ["statistics"],
     queryFn: () => getStatiscs(),

@@ -7,11 +7,11 @@ export interface OptionType {
 export const companyOptions: OptionType[] = [
   {
     value: "SOLIDARITY",
-    label: "تكافلي",
+    label: "متوافق مع الشريعة الإسلامية",
   },
   {
     value: "COMMERCIAL",
-    label: "تجاري",
+    label: "تأمين",
   },
 ];
 
@@ -38,10 +38,17 @@ export interface Company {
   logo?: string;
   email: string;
   ruleType: string;
+  /** Claims email (sent as `link` from the company form). */
+  refundEmail?: string | null;
   paymentType?: string;
-  paymentLink?: string;
-  bankName?: string;
-  accountNumber?: string;
+  paymentLink?: string | null;
+  bankName?: string | null;
+  accountNumber?: string | null;
+  /** The company's own UPG account. Keys are never returned, only whether one is stored. */
+  upgEnabled?: boolean;
+  upgMerchantId?: string | null;
+  upgTerminalId?: string | null;
+  upgHasSecretKey?: boolean;
   companyType: "SOLIDARITY" | "COMMERCIAL";
   insuranceTypes: string[];
 }

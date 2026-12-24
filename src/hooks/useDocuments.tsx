@@ -1,45 +1,35 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   getDocuments,
   getDocumentsRenews,
   type GetDocumentParams,
+  type GetRenewalsParams,
 } from "../services/documents";
-import { getDocumentsRefunds } from "../services/refunds";
+import { getDocumentsRefunds, type GetRefundsParams } from "../services/refunds";
 
 export const useDocuments = (filters: GetDocumentParams) => {
   return useQuery({
     queryKey: ["documents", filters],
     queryFn: () => getDocuments(filters),
     refetchOnWindowFocus: true,
+    placeholderData: keepPreviousData,
   });
 };
 
-export const useDocumentsRenews = (filters: {
-  page?: number;
-  size?: number;
-  userId?: number;
-  documentId?: number;
-  confirmed?: boolean;
-  paid?: boolean;
-}) => {
+export const useDocumentsRenews = (filters: GetRenewalsParams) => {
   return useQuery({
     queryKey: ["renews", filters],
     queryFn: () => getDocumentsRenews(filters),
     refetchOnWindowFocus: true,
+    placeholderData: keepPreviousData,
   });
 };
 
-export const useDocumentsRefunds = (filters: {
-  page?: number;
-  size?: number;
-  userId?: number;
-  documentId?: number;
-  confirmed?: boolean;
-  paid?: boolean;
-}) => {
+export const useDocumentsRefunds = (filters: GetRefundsParams) => {
   return useQuery({
     queryKey: ["refunds", filters],
     queryFn: () => getDocumentsRefunds(filters),
     refetchOnWindowFocus: true,
+    placeholderData: keepPreviousData,
   });
 };

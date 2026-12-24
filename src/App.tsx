@@ -18,10 +18,8 @@ import EditCar from "./pages/Cars/EditCar";
 import Companies from "./pages/Companies";
 import CreateCompany from "./pages/Companies/AddCompany";
 import EditCompany from "./pages/Companies/EditCompany";
-import Filters from "./pages/Companies/HealthFilters";
-import LifeFilters from "./pages/Companies/LifeFilters";
-import CarFilters from "./pages/Companies/CarFilters";
-import CarFiltersGroups from "./pages/Companies/CarFiltersGroups";
+import RangeRulesPage from "./pages/Companies/Pricing/RangeRules";
+import CarGroupsPage from "./pages/Companies/Pricing/CarGroups";
 import Offers from "./pages/Offers";
 import Documents from "./pages/Documents";
 import DocumentDetails from "./pages/Documents/DocumentDetails";
@@ -30,6 +28,7 @@ import DocumentsReFunds from "./pages/Refunds";
 import Cards from "./pages/Cards/indexs";
 import EditCardFeatures from "./pages/Cards/EditCardFeatures";
 import EditDocument from "./pages/Documents/EditDocument";
+import Payments from "./pages/Payments";
 
 function App() {
   return (
@@ -37,6 +36,14 @@ function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route Component={PrivateRoutes}>
+          <Route
+            path="/payments"
+            element={
+              <AppLayout>
+                <Payments />
+              </AppLayout>
+            }
+          />
           <Route
             path="/home"
             element={
@@ -145,7 +152,7 @@ function App() {
             path="/companies/HEALTH/filters/:id"
             element={
               <AppLayout>
-                <Filters />
+                <RangeRulesPage kind="HEALTH" />
               </AppLayout>
             }
           />
@@ -153,7 +160,7 @@ function App() {
             path="/companies/LIFE/filters/:id"
             element={
               <AppLayout>
-                <LifeFilters />
+                <RangeRulesPage kind="LIFE" />
               </AppLayout>
             }
           />
@@ -161,7 +168,7 @@ function App() {
             path="/companies/CAR/filters/GROUP/:id"
             element={
               <AppLayout>
-                <CarFiltersGroups />
+                <CarGroupsPage />
               </AppLayout>
             }
           />
@@ -169,7 +176,7 @@ function App() {
             path="/companies/CAR/filters/RANGE/:id"
             element={
               <AppLayout>
-                <CarFilters />
+                <RangeRulesPage kind="CAR" />
               </AppLayout>
             }
           />

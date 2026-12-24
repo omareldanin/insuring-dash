@@ -1,8 +1,8 @@
 import { Car } from "lucide-react";
-import { baseURL } from "../../../api/api";
 import type { Document } from "../../../services/documents";
 import UploadedFiles from "./UploadedFiles";
 import { SectionCard, InfoField } from "./ui";
+import { egp, fileUrl } from "../document-status";
 
 export default function CarDetails({ car }: { car: Document["carInfo"] }) {
   return (
@@ -12,20 +12,17 @@ export default function CarDetails({ car }: { car: Document["carInfo"] }) {
           label="السيارة"
           value={`${car.carYear.model.make.name} ${car.carYear.model.name} ${car.carYear.year}`}
         />
-        <InfoField label="سعر السيارة" value={car.price.toLocaleString()} />
-        <InfoField
-          label="السعر النهائي"
-          value={car.finalPrice.toLocaleString()}
-        />
+        <InfoField label="قيمة السيارة" value={egp(car.price)} />
         <InfoField label="نسبة التأمين" value={`${car.persitage}%`} />
+        <InfoField label="القسط المحسوب" value={egp(car.finalPrice)} />
       </div>
 
       <UploadedFiles
         title="المستندات"
         files={[
-          { name: "بطاقة الهوية", url: baseURL + car.idImage },
-          { name: "رخصة السيارة", url: baseURL + car.carLicence },
-          { name: "رخصة القيادة", url: baseURL + car.driveLicence },
+          { name: "بطاقة الهوية", url: fileUrl(car.idImage) },
+          { name: "رخصة السيارة", url: fileUrl(car.carLicence) },
+          { name: "رخصة القيادة", url: fileUrl(car.driveLicence) },
         ]}
       />
     </SectionCard>

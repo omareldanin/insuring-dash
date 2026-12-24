@@ -1,7 +1,9 @@
 import axios from "axios";
 // import toast from "react-hot-toast";
 
-export const baseURL = "https://api.bfibrokerage.com/";
+export const baseURL = (
+  import.meta.env.VITE_API_BASE_URL || "https://api.bfibrokerage.com/"
+).replace(/\/?$/, "/");
 // export const baseURL = "http://localhost:3000/";
 
 export interface APIError {

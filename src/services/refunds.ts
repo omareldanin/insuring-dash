@@ -1,64 +1,60 @@
 import { api } from "../api/api";
 import type { Document } from "./documents";
-export const DocumentStatusData = {
-  processing: {
-    name: "تحت المعالجة",
-    className: "bg-amber-100 text-amber-700",
-    icon: "⏳",
-  },
-  confirmed: {
-    name: "تم الموافقة علي التعويض",
-    className: "bg-green-100 text-green-700",
-    icon: "✔",
-  },
-  canceled: {
-    name: "تم الرفض",
-    className: "bg-red-100 text-red-700",
-    icon: "✖",
-  },
-} as const;
 
-export type DocumentStatus = keyof typeof DocumentStatusData;
+export type RefundStatus = "processing" | "confirmed" | "canceled";
 
-export interface DocumentRenew {
+export const REFUND_STATUS_LABELS: Record<RefundStatus, string> = {
+  processing: "تحت المعالجة",
+  confirmed: "تمت الموافقة",
+  canceled: "مرفوض",
+};
+
+export interface RefundRequest {
   id: number;
-  status: DocumentStatus;
+  status: RefundStatus;
   carNumber: string;
-  createdAt: Date;
-  idImage: string;
-  carLicence: string;
-  driveLicence: string;
+  createdAt: string;
+  updatedAt?: string;
+  idImage?: string | null;
+  carLicence?: string | null;
+  driveLicence?: string | null;
+  /** Written by the customer when filing the claim. */
   description: string;
-  insuranceDocument: Document;
+  /** Latest message from the admin to the customer. */
+  adminNote?: string | null;
+  /** Null for claims whose document link is missing. */
+  insuranceDocument: Document | null;
 }
 
-export interface RefundsDocumentsResponse {
-  data: {
-    data: DocumentRenew[];
-    total: number;
-    page: number;
-    size: number;
-    totalPages: number;
-  };
-}
-
-export const getDocumentsRefunds = (params: {
+export interface GetRefundsParams {
   page?: number;
   size?: number;
   userId?: number;
   documentId?: number;
-  confirmed?: boolean;
-  paid?: boolean;
-}): Promise<RefundsDocumentsResponse> => {
-  return api.get("/document/refund", { params });
-};
+  status?: RefundStatus;
+  /** Customer name, phone, document number, car number or #id. */
+  search?: string;
+}
 
+export interface RefundsDocumentsResponse {
+  data: {
+    data: RefundRequest[];
+    total: number;
+    page: number;
+    size: number;
+    totalPages: number;
+    counts?: Record<RefundStatus, number>;
+  };
+}
+
+export const getDocumentsRefunds = (
+  params: GetRefundsParams,
+): Promise<RefundsDocumentsResponse> => api.get("/document/refund", { params });
+
+/** Admin: change the claim status and/or send a message to the customer. */
 export const updateRefund = async (
   id: number,
-  data: {
-    status?: string;
-    description?: string;
-  },
+  data: { status?: RefundStatus; adminNote?: string },
 ) => {
   const res = await api.patch(`/document/refund/${id}`, data);
   return res.data;

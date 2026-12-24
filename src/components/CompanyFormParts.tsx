@@ -25,8 +25,8 @@ export type Option<T = string> = { label: string; value: T };
 
 /* ==================== Constants ==================== */
 export const COMPANY_TYPES: Option[] = [
-  { label: "تكافلي", value: "SOLIDARITY" },
-  { label: "تجاري", value: "COMMERCIAL" },
+  { label: "متوافق مع الشريعة الإسلامية", value: "SOLIDARITY" },
+  { label: "تأمين", value: "COMMERCIAL" },
 ];
 
 export const INSURANCE_TYPES: Option[] = [
