@@ -37,6 +37,7 @@ type FormValues = {
   persitage?: number;
   price?: number;
   finalPrice?: number;
+  chassisNumber?: string;
   // health
   groupName?: string;
   totalPrice?: number;
@@ -54,7 +55,12 @@ type UpdatePayload = {
   startDate?: string;
   endDate?: string;
   paidKey?: string;
-  carInfo?: { persitage: number; price: number; finalPrice: number };
+  carInfo?: {
+    persitage: number;
+    price: number;
+    finalPrice: number;
+    chassisNumber?: string;
+  };
   lifeInfo?: { persitage: number; price: number; finalPrice: number };
   healthInfo?: {
     groupName?: string;
@@ -139,6 +145,7 @@ export default function EditDocument() {
       persitage: info?.persitage,
       price: info?.price,
       finalPrice: info?.finalPrice,
+      chassisNumber: document.carInfo?.chassisNumber ?? "",
       groupName: document.healthInfo?.groupName ?? "",
       totalPrice: document.healthInfo?.totalPrice,
       members:
@@ -195,7 +202,12 @@ export default function EditDocument() {
         price: Number(values.price),
         finalPrice: Number(values.finalPrice),
       };
-      if (document.insuranceType === "CAR") dto.carInfo = info;
+      if (document.insuranceType === "CAR") {
+        const chassis = (values.chassisNumber ?? "")
+          .replace(/\s+/g, "")
+          .toUpperCase();
+        dto.carInfo = { ...info, ...(chassis && { chassisNumber: chassis }) };
+      }
       else dto.lifeInfo = info;
     } else if (document.insuranceType === "HEALTH") {
       dto.healthInfo = {
@@ -469,6 +481,28 @@ export default function EditDocument() {
                   current={fileUrl(document.carInfo.driveLicence)}
                   onChange={(f) => setFile("driveLicence", f)}
                 />
+                <FileInput
+                  label="فاتورة الشراء"
+                  current={fileUrl(document.carInfo.purchaseInvoice)}
+                  onChange={(f) => setFile("purchaseInvoice", f)}
+                />
+                <label className="block text-sm">
+                  رقم الشاسيه
+                  <input
+                    {...register("chassisNumber", {
+                      validate: (v) =>
+                        !v ||
+                        /^[A-Z0-9]{17}$/.test(v.replace(/\s+/g, "").toUpperCase()) ||
+                        "رقم الشاسيه 17 حرفًا أو رقمًا",
+                    })}
+                    dir="ltr"
+                    maxLength={20}
+                    placeholder="17 حرفًا أو رقمًا"
+                    aria-invalid={!!errors.chassisNumber}
+                    className={`${field} font-mono uppercase`}
+                  />
+                  <FieldError message={errors.chassisNumber?.message} />
+                </label>
               </>
             ) : (
               <FileInput

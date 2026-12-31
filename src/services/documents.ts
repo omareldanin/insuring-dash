@@ -44,9 +44,13 @@ export interface Document extends PolicyFileInfo {
     persitage: number;
     price: number;
     finalPrice: number;
-    idImage: string;
-    carLicence: string;
-    driveLicence: string;
+    // Optional for new cars, which send the invoice and/or chassis number instead.
+    idImage: string | null;
+    carLicence: string | null;
+    driveLicence: string | null;
+    carType?: "new" | "used" | null;
+    purchaseInvoice?: string | null;
+    chassisNumber?: string | null;
     carYear: {
       year: number;
       model: {
