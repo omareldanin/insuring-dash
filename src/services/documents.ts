@@ -44,7 +44,8 @@ export interface Document extends PolicyFileInfo {
     persitage: number;
     price: number;
     finalPrice: number;
-    // Optional for new cars, which send the invoice and/or chassis number instead.
+    // New cars have no car licence and may skip the driving licence; they
+    // send the invoice and/or chassis number instead.
     idImage: string | null;
     carLicence: string | null;
     driveLicence: string | null;

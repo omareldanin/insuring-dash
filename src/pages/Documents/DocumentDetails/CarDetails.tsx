@@ -14,12 +14,12 @@ export default function CarDetails({ car }: { car: Document["carInfo"] }) {
   const condition = car.carType ? CONDITION[car.carType] : undefined;
   const isNew = car.carType === "new";
 
-  // New cars: purchase invoice instead of the car licence; ID and driving
-  // licence may be missing. Used cars: the three usual papers.
+  // New cars: ID and the purchase invoice (or chassis number) instead of the
+  // car licence; the driving licence may be missing. Used cars: the usual three.
   const files = isNew
     ? [
         { name: "فاتورة الشراء", url: fileUrl(car.purchaseInvoice) },
-        { name: "بطاقة الهوية (اختياري)", url: fileUrl(car.idImage) },
+        { name: "بطاقة الهوية", url: fileUrl(car.idImage) },
         { name: "رخصة القيادة (اختياري)", url: fileUrl(car.driveLicence) },
       ]
     : [
